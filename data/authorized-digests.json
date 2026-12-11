@@ -2,6 +2,20 @@
   "$schema": "https://verbara.io/schemas/authorized-digests-v1.json",
   "current": [
     {
+      "platform_version": "v2.45.0",
+      "image_ref": "ghcr.io/verbara/platform/api:v2.45.0",
+      "manifest_list_digest": "sha256:c64f6fe9601e51202633daad7cdffb5f322c7743719802abf8755344e825d2b6",
+      "released_at": "2026-12-11T18:20:04Z"
+    },
+    {
+      "platform_version": "v2.45.0",
+      "image_ref": "ghcr.io/verbara/platform/realtime:v2.45.0",
+      "manifest_list_digest": "sha256:b9b1f0bdce365043d4123954459c9484f72e5f6a3822d6647b1fc7352cff945a",
+      "released_at": "2026-12-11T18:20:04Z"
+    }
+  ],
+  "deprecated": [
+    {
       "platform_version": "v2.44.0",
       "image_ref": "ghcr.io/verbara/platform/api:v2.44.0",
       "manifest_list_digest": "sha256:5ab8d39704fa1ab72defc2d8b3c6898a706a1268642f267eeebe2a9712981304",
@@ -12,9 +26,7 @@
       "image_ref": "ghcr.io/verbara/platform/realtime:v2.44.0",
       "manifest_list_digest": "sha256:2ef469b48e0c0d081c67fd5a82b067e019c9cdb60658eece97d7d509fa0565a6",
       "released_at": "2026-12-09T12:51:53Z"
-    }
-  ],
-  "deprecated": [
+    },
     {
       "platform_version": "v2.43.0",
       "image_ref": "ghcr.io/verbara/platform/api:v2.43.0",
