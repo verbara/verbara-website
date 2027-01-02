@@ -114,6 +114,34 @@ describe('runDriftDetection', () => {
     expect(resendCalls).toHaveLength(0);
   });
 
+  // ghcr.io answers 404 when the tag's manifest format is not in the Accept header.
+  // This stub does the same, so dropping a format from the check turns these red.
+  it.each([
+    ['OCI image index', 'application/vnd.oci.image.index.v1+json'],
+    ['Docker manifest list', 'application/vnd.docker.distribution.manifest.list.v2+json'],
+    ['OCI single image', 'application/vnd.oci.image.manifest.v1+json'],
+    ['Docker single image', 'application/vnd.docker.distribution.manifest.v2+json'],
+  ])('runDriftDetection_ShouldVerifyDigest_WhenTagIs: %s', async (_name, mediaType) => {
+    setRegistry([entry()]);
+    const respond = fetchStub({});
+    fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('/manifests/')) {
+        const accepted = (new Headers(init?.headers).get('accept') ?? '')
+          .split(',')
+          .map((v) => v.trim());
+        if (!accepted.includes(mediaType)) return new Response(null, { status: 404 });
+      }
+      return respond(input, init);
+    });
+    vi.stubGlobal('fetch', fetchSpy);
+
+    const report = await runDriftDetection(env);
+
+    expect(report.entries).toBe(1);
+    expect(report.errors).toEqual([]);
+    expect(report.drifts).toEqual([]);
+  });
+
   it('runDriftDetection_ShouldReportDrift_WhenLiveDigestDiffers', async () => {
     setRegistry([entry({ manifest_list_digest: `sha256:${HEX('a')}` })]);
     fetchSpy = fetchStub({ manifestDigest: `sha256:${HEX('b')}` });

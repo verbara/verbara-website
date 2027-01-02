@@ -36,14 +36,17 @@ const SECURITY_ALERT_FROM = 'Verbara <licensing@verbara.io>';
 const SECURITY_ALERT_TO = 'security@verbara.io';
 
 /**
- * Accept headers the OCI distribution spec uses for manifest-list responses.
- * Order matters — registries pick the first matching one. ghcr.io serves
- * either OCI image-index v1 or Docker manifest-list v2 depending on how the
- * image was pushed, so we accept both.
+ * Manifest formats the drift check accepts. ghcr.io answers 404
+ * (MANIFEST_UNKNOWN) when the tag exists in a format that is not listed here,
+ * so a missing entry looks like a deleted tag and blinds the check. Releases up
+ * to v2.19.0 are multi-arch lists (OCI image index); from v2.20.0 on they are
+ * single-image manifests. The Docker equivalents are listed for completeness.
  */
-const MANIFEST_LIST_ACCEPT_HEADERS = [
+const MANIFEST_ACCEPT_HEADERS = [
   'application/vnd.oci.image.index.v1+json',
   'application/vnd.docker.distribution.manifest.list.v2+json',
+  'application/vnd.oci.image.manifest.v1+json',
+  'application/vnd.docker.distribution.manifest.v2+json',
 ].join(', ');
 
 export interface DriftReport {
@@ -161,10 +164,10 @@ async function verifyEntry(
 
 /**
  * Resolves `image_ref` (e.g. `ghcr.io/verbara/platform:v3.0.0`) into the live
- * manifest-list digest by HEAD-ing the OCI distribution-spec endpoint. The
- * response's `Docker-Content-Digest` header is the SHA-256 of the manifest
- * list — the exact value `cosign sign` operates on and that
- * `manifest_list_digest` records.
+ * manifest digest by HEAD-ing the OCI distribution-spec endpoint. The
+ * response's `Docker-Content-Digest` header is the SHA-256 of the manifest the
+ * tag points at (an image list or a single image) — the exact value
+ * `cosign sign` operates on and that `manifest_list_digest` records.
  *
  * Returns `null` if the registry response is missing the expected header
  * (which itself is a drift signal worth reporting). Throws on non-2xx HTTP.
@@ -203,7 +206,7 @@ async function fetchLiveManifestDigest(imageRef: string): Promise<string | null>
       method: 'HEAD',
       headers: {
         Authorization: `Bearer ${tokenJson.token}`,
-        Accept: MANIFEST_LIST_ACCEPT_HEADERS,
+        Accept: MANIFEST_ACCEPT_HEADERS,
       },
     },
   );
